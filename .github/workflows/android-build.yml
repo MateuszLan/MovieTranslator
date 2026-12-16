@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'MovieTranslator_MVP.zip'
+      - 'MovieTranslator_GitHub_Build.zip'
       - '.github/workflows/android-build.yml'
 
 jobs:
@@ -30,8 +30,8 @@ jobs:
 
       - name: Extract Android project
         run: |
-          test -f MovieTranslator_MVP.zip
-          unzip -q MovieTranslator_MVP.zip
+          test -f MovieTranslator_GitHub_Build.zip
+          unzip -q MovieTranslator_GitHub_Build.zip
           test -f MovieTranslator/settings.gradle.kts
 
       - name: Build debug APK
