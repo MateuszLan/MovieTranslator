@@ -67,6 +67,18 @@ jobs:
           kt.write_text(s)
           PY
 
+      - name: Package extracted source
+        run: |
+          zip -qr MovieTranslator-source.zip MovieTranslator
+
+      - name: Upload source
+        uses: actions/upload-artifact@v4
+        with:
+          name: MovieTranslator-source
+          path: MovieTranslator-source.zip
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Build debug APK
         working-directory: MovieTranslator
         run: gradle --no-daemon assembleDebug
