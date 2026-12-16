@@ -43,6 +43,28 @@ jobs:
           test -f MovieTranslator/settings.gradle.kts
           test -f MovieTranslator/app/build.gradle.kts
 
+      - name: Align Java and Kotlin targets
+        working-directory: MovieTranslator/app
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("build.gradle.kts")
+          s = p.read_text()
+          if "kotlinOptions" not in s:
+              block = '''
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          '''
+              s = s.replace("\ndependencies {", "\n" + block + "\ndependencies {")
+              p.write_text(s)
+          PY
+
       - name: Build debug APK
         working-directory: MovieTranslator
         run: gradle --no-daemon assembleDebug
