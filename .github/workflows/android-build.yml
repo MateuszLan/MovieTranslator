@@ -7,6 +7,9 @@ on:
       - 'MovieTranslator_GitHub_Build.zip'
       - '.github/workflows/android-build.yml'
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,10 +23,14 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Configure Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
-      - name: Install Gradle
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
@@ -33,6 +40,7 @@ jobs:
           test -f MovieTranslator_GitHub_Build.zip
           unzip -q MovieTranslator_GitHub_Build.zip
           test -f MovieTranslator/settings.gradle.kts
+          test -f MovieTranslator/app/build.gradle.kts
 
       - name: Build debug APK
         working-directory: MovieTranslator
