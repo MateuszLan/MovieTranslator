@@ -43,13 +43,12 @@ jobs:
           test -f MovieTranslator/settings.gradle.kts
           test -f MovieTranslator/app/build.gradle.kts
 
-      - name: Align Kotlin JVM target
-        working-directory: MovieTranslator/app
+      - name: Apply build compatibility fixes
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("build.gradle.kts")
-          s = p.read_text()
+          gradle = Path("MovieTranslator/app/build.gradle.kts")
+          s = gradle.read_text()
           if "kotlinOptions" not in s:
               block = '''
           android {
@@ -59,7 +58,13 @@ jobs:
           }
           '''
               s = s.replace("\ndependencies {", "\n" + block + "\ndependencies {")
-              p.write_text(s)
+              gradle.write_text(s)
+
+          kt = Path("MovieTranslator/app/src/main/java/pl/movietranslator/app/CaptionService.kt")
+          s = kt.read_text()
+          s = s.replace('view.text = if (overlayCollapsed)', '(view as TextView).text = if (overlayCollapsed)')
+          s = s.replace('view.textSize = if (overlayCollapsed)', '(view as TextView).textSize = if (overlayCollapsed)')
+          kt.write_text(s)
           PY
 
       - name: Build debug APK
