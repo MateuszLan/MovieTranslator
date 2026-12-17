@@ -64,6 +64,64 @@ jobs:
           s = kt.read_text()
           s = s.replace('view.text = if (overlayCollapsed)', '(view as TextView).text = if (overlayCollapsed)')
           s = s.replace('view.textSize = if (overlayCollapsed)', '(view as TextView).textSize = if (overlayCollapsed)')
+
+          # Final captions are queued independently from translation. A new sentence
+          # never replaces the sentence currently being read.
+          s = s.replace(
+              '    private val translationQueue = ArrayDeque<String>()',
+              '    private val translationQueue = ArrayDeque<String>()\n'
+              '    private val captionQueue = ArrayDeque<String>()\n'
+              '    private var captionIsVisible = false\n'
+              '    private val captionDisplayRunnable = Runnable {\n'
+              '        captionIsVisible = false\n'
+              '        displayNextCaption()\n'
+              '    }'
+          )
+
+          # Partial Vosk hypotheses are unstable previews and were overwriting final
+          # captions. Only authoritative final segments enter the translation queue.
+          s = s.replace(
+              '            if (text.isNotBlank()) {\n                if (partial) {',
+              '            if (text.isNotBlank() && !partial) {\n                if (false) {'
+          )
+
+          # Do not translate SpeechRecognizer partial results as separate sentences.
+          s = s.replace(
+              '        val phrase = bundle?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim().orEmpty()',
+              '        if (partial) return\n'
+              '        val phrase = bundle?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim().orEmpty()'
+          )
+
+          s = s.replace(
+              '                    showOverlay(translated)',
+              '                    enqueueCaption(translated)',
+              1
+          )
+
+          insert = '''
+          private fun enqueueCaption(text: String) {
+              val clean = text.trim()
+              if (clean.isBlank() || isStopping) return
+              if (captionQueue.size < 40) captionQueue.addLast(clean)
+              displayNextCaption()
+          }
+
+          private fun displayNextCaption() {
+              if (isStopping || captionIsVisible || captionQueue.isEmpty()) return
+              val next = captionQueue.removeFirst()
+              captionIsVisible = true
+              showOverlay(next)
+              // Readable duration: minimum 4 seconds, scaled with text length, capped at 9.
+              val duration = (next.length * 75L).coerceIn(4000L, 9000L)
+              handler.postDelayed(captionDisplayRunnable, duration)
+          }
+
+          '''
+          marker = '    private fun createNotificationChannel() {'
+          if 'private fun enqueueCaption(text: String)' not in s:
+              s = s.replace(marker, insert + marker)
+
+          s = s.replace('        translationQueue.clear()', '        translationQueue.clear()\n        captionQueue.clear()\n        handler.removeCallbacks(captionDisplayRunnable)')
           kt.write_text(s)
           PY
 
