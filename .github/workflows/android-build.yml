@@ -82,7 +82,7 @@ jobs:
           # captions. Only authoritative final segments enter the translation queue.
           s = s.replace(
               '            if (text.isNotBlank()) {\n                if (partial) {',
-              '            if (text.isNotBlank() && !partial) {\n                if (false) {'
+              '            if (text.isNotBlank() && !partial) {\n                if (partial) {'
           )
 
           # Do not translate SpeechRecognizer partial results as separate sentences.
@@ -93,9 +93,8 @@ jobs:
           )
 
           s = s.replace(
-              '                    showOverlay(translated)',
-              '                    enqueueCaption(translated)',
-              1
+              '                    lastDisplayedNormalized = normalized\n                    showOverlay(translated)',
+              '                    lastDisplayedNormalized = normalized\n                    enqueueCaption(translated)'
           )
 
           insert = '''
